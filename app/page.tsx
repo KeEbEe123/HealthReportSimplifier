@@ -1,65 +1,121 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState, useEffect, useRef } from "react";
+import type { Report } from "@/lib/types";
+import { analyzeReport, fetchReports, deleteReport } from "@/lib/api";
+import Sidebar from "@/components/Sidebar";
+import HeroCard from "@/components/HeroCard";
+import UploadBox from "@/components/UploadBox";
+import ResultCard from "@/components/ResultCard";
+import RightPanel from "@/components/RightPanel";
+import { ResultSkeleton } from "@/components/LoadingSkeleton";
+
+export default function Dashboard() {
+  const [reports, setReports] = useState<Report[]>([]);
+  const [selectedReport, setSelectedReport] = useState<Report | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isLoadingReports, setIsLoadingReports] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const uploadRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    loadReports();
+  }, []);
+
+  async function loadReports() {
+    try {
+      const data = await fetchReports();
+      setReports(data);
+    } catch {
+      // Reports list fetch is non-critical
+    } finally {
+      setIsLoadingReports(false);
+    }
+  }
+
+  async function handleSubmit(file: File | null, text: string, age: string) {
+    setIsAnalyzing(true);
+    setError(null);
+    setSelectedReport(null);
+    try {
+      const result = await analyzeReport(file, text, age);
+      setSelectedReport(result);
+      setReports((prev) => [result, ...prev]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Analysis failed. Please try again.");
+    } finally {
+      setIsAnalyzing(false);
+    }
+  }
+
+  async function handleDelete(report: Report) {
+    const prevReports = reports;
+    const prevSelected = selectedReport;
+    // Optimistic update — revert if the request fails.
+    setReports((rs) => rs.filter((r) => r._id !== report._id));
+    if (selectedReport?._id === report._id) {
+      setSelectedReport(null);
+    }
+    try {
+      await deleteReport(report._id);
+    } catch (err) {
+      setReports(prevReports);
+      setSelectedReport(prevSelected);
+      setError(err instanceof Error ? err.message : "Failed to delete report.");
+    }
+  }
+
+  function scrollToUpload() {
+    uploadRef.current?.scrollIntoView({ behavior: "smooth" });
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="min-h-screen bg-gray-50">
+      <div className="grid grid-cols-12 gap-4 p-4 max-w-[1440px] mx-auto min-h-screen">
+        {/* Sidebar */}
+        <div className="col-span-1">
+          <div className="sticky top-4">
+            <Sidebar />
+          </div>
+        </div>
+
+        {/* Main Content */}
+        <main className="col-span-8 space-y-4">
+          <HeroCard onAnalyzeClick={scrollToUpload} reportCount={reports.length} />
+
+          <div ref={uploadRef}>
+            <UploadBox onSubmit={handleSubmit} isLoading={isAnalyzing} />
+          </div>
+
+          {/* Error */}
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-2xl p-4 flex items-start gap-3">
+              <svg className="w-5 h-5 text-red-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <div>
+                <p className="text-sm font-medium text-red-800">Analysis Failed</p>
+                <p className="text-sm text-red-600 mt-0.5">{error}</p>
+              </div>
+            </div>
+          )}
+
+          {/* Loading state */}
+          {isAnalyzing && <ResultSkeleton />}
+
+          {/* Results */}
+          {selectedReport && !isAnalyzing && <ResultCard report={selectedReport} />}
+        </main>
+
+        {/* Right Panel */}
+        <RightPanel
+          reports={reports}
+          onSelectReport={setSelectedReport}
+          onDeleteReport={handleDelete}
+          selectedReportId={selectedReport?._id}
+          isLoading={isLoadingReports}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </div>
     </div>
   );
 }
