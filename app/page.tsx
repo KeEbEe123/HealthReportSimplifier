@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import type { Report } from "@/lib/types";
 import { analyzeReport, fetchReports, deleteReport } from "@/lib/api";
-import Sidebar from "@/components/Sidebar";
+import Sidebar, { type NavKey } from "@/components/Sidebar";
 import HeroCard from "@/components/HeroCard";
 import UploadBox from "@/components/UploadBox";
 import ResultCard from "@/components/ResultCard";
@@ -17,6 +17,10 @@ export default function Dashboard() {
   const [isLoadingReports, setIsLoadingReports] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const uploadRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
+  const reportsRef = useRef<HTMLElement>(null);
+  const [activeNav, setActiveNav] = useState<NavKey>("dashboard");
+  const [showSettings, setShowSettings] = useState(false);
 
   useEffect(() => {
     loadReports();
@@ -69,19 +73,34 @@ export default function Dashboard() {
     uploadRef.current?.scrollIntoView({ behavior: "smooth" });
   }
 
+  function handleNavigate(key: NavKey) {
+    setActiveNav(key);
+    if (key === "dashboard") {
+      heroRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (key === "upload") {
+      uploadRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (key === "reports") {
+      reportsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (key === "settings") {
+      setShowSettings(true);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="grid grid-cols-12 gap-4 p-4 max-w-[1440px] mx-auto min-h-screen">
         {/* Sidebar */}
         <div className="col-span-1">
           <div className="sticky top-4">
-            <Sidebar />
+            <Sidebar active={activeNav} onNavigate={handleNavigate} />
           </div>
         </div>
 
         {/* Main Content */}
         <main className="col-span-8 space-y-4">
-          <HeroCard onAnalyzeClick={scrollToUpload} reportCount={reports.length} />
+          <div ref={heroRef}>
+            <HeroCard onAnalyzeClick={scrollToUpload} reportCount={reports.length} />
+          </div>
 
           <div ref={uploadRef}>
             <UploadBox onSubmit={handleSubmit} isLoading={isAnalyzing} />
@@ -108,14 +127,53 @@ export default function Dashboard() {
         </main>
 
         {/* Right Panel */}
-        <RightPanel
-          reports={reports}
-          onSelectReport={setSelectedReport}
-          onDeleteReport={handleDelete}
-          selectedReportId={selectedReport?._id}
-          isLoading={isLoadingReports}
-        />
+        <aside ref={reportsRef} className="col-span-3">
+          <RightPanel
+            reports={reports}
+            onSelectReport={setSelectedReport}
+            onDeleteReport={handleDelete}
+            selectedReportId={selectedReport?._id}
+            isLoading={isLoadingReports}
+          />
+        </aside>
       </div>
+
+      {showSettings && (
+        <div
+          className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4"
+          onClick={() => setShowSettings(false)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold text-gray-900">Settings</h2>
+              <button
+                onClick={() => setShowSettings(false)}
+                className="text-gray-400 hover:text-gray-600"
+                aria-label="Close"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <dl className="space-y-3 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-gray-500">API endpoint</dt>
+                <dd className="text-gray-800 font-mono text-xs truncate">
+                  {process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-gray-500">Reports stored</dt>
+                <dd className="text-gray-800">{reports.length}</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

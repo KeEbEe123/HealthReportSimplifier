@@ -1,0 +1,1342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>AI Medical Report Simplifier — Everything Doc</title>
+<style>
+  :root {
+    --ink: #0f172a;
+    --ink-2: #334155;
+    --ink-3: #64748b;
+    --line: #e2e8f0;
+    --bg: #ffffff;
+    --bg-2: #f8fafc;
+    --blue: #2563eb;
+    --blue-soft: #eff6ff;
+    --green: #16a34a;
+    --green-soft: #ecfdf5;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --rose: #e11d48;
+    --rose-soft: #fff1f2;
+    --violet: #7c3aed;
+    --violet-soft: #f5f3ff;
+    --teal: #0d9488;
+    --teal-soft: #f0fdfa;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, Helvetica, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 64px 56px 96px;
+  }
+
+  /* Cover */
+  .cover {
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 56px;
+    background:
+      radial-gradient(1200px 200px at -10% -10%, var(--blue-soft), transparent 60%),
+      radial-gradient(800px 200px at 110% 10%, var(--violet-soft), transparent 60%),
+      linear-gradient(180deg, #fff, #fff);
+    margin-bottom: 56px;
+  }
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--blue);
+  }
+  h1.title {
+    font-size: 44px;
+    line-height: 1.1;
+    margin: 12px 0 18px;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .subtitle {
+    color: var(--ink-2);
+    font-size: 17px;
+    max-width: 680px;
+  }
+  .pill-row {
+    margin-top: 28px;
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .pill {
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    color: var(--ink-2);
+    font-weight: 500;
+  }
+  .pill.blue { background: var(--blue-soft); border-color: #dbeafe; color: var(--blue); }
+  .pill.green { background: var(--green-soft); border-color: #d1fae5; color: var(--green); }
+  .pill.amber { background: var(--amber-soft); border-color: #fde68a; color: var(--amber); }
+  .pill.violet { background: var(--violet-soft); border-color: #e9d5ff; color: var(--violet); }
+  .pill.teal { background: var(--teal-soft); border-color: #ccfbf1; color: var(--teal); }
+  .pill.rose { background: var(--rose-soft); border-color: #fecdd3; color: var(--rose); }
+
+  /* TOC */
+  .toc {
+    margin-top: 40px;
+    border-top: 1px dashed var(--line);
+    padding-top: 24px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px;
+  }
+  .toc a {
+    color: var(--ink-2); text-decoration: none; font-size: 14px;
+    display: flex; justify-content: space-between; padding: 6px 0;
+    border-bottom: 1px dotted var(--line);
+  }
+  .toc a span:last-child { color: var(--ink-3); }
+  .toc a:hover { color: var(--blue); }
+
+  /* Sections */
+  section { margin: 64px 0; }
+  h2 {
+    font-size: 30px; letter-spacing: -0.01em; margin: 0 0 6px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  h2 .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--blue-soft); color: var(--blue); font-size: 14px; font-weight: 700;
+  }
+  h2.violet .num { background: var(--violet-soft); color: var(--violet); }
+  h2.green .num { background: var(--green-soft); color: var(--green); }
+  h2.amber .num { background: var(--amber-soft); color: var(--amber); }
+  h2.teal .num { background: var(--teal-soft); color: var(--teal); }
+  h2.rose .num { background: var(--rose-soft); color: var(--rose); }
+  .lead { color: var(--ink-3); margin: 0 0 28px 52px; font-size: 14.5px; max-width: 720px; }
+  h3 {
+    font-size: 19px; margin: 32px 0 12px;
+    letter-spacing: -0.01em;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+  }
+  h4 { font-size: 13px; margin: 18px 0 8px; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.08em; }
+  p { margin: 0 0 14px; color: var(--ink-2); }
+  ul, ol { color: var(--ink-2); margin: 0 0 14px; padding-left: 22px; }
+  ul li, ol li { margin-bottom: 6px; }
+  strong { color: var(--ink); }
+
+  /* Cards & callouts */
+  .card {
+    border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px;
+    background: #fff;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .stack > * + * { margin-top: 16px; }
+
+  .callout {
+    border-left: 3px solid var(--blue);
+    background: var(--blue-soft);
+    padding: 14px 18px;
+    border-radius: 8px;
+    color: var(--ink);
+    margin: 16px 0;
+    font-size: 14px;
+  }
+  .callout.amber { border-color: var(--amber); background: var(--amber-soft); }
+  .callout.rose { border-color: var(--rose); background: var(--rose-soft); }
+  .callout.green { border-color: var(--green); background: var(--green-soft); }
+  .callout.violet { border-color: var(--violet); background: var(--violet-soft); }
+
+  /* Tables */
+  table {
+    width: 100%; border-collapse: collapse; font-size: 14px;
+    border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+    margin: 12px 0;
+  }
+  th, td {
+    text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th {
+    background: var(--bg-2); color: var(--ink); font-weight: 600;
+    font-size: 13px; letter-spacing: 0.02em;
+  }
+  tr:last-child td { border-bottom: 0; }
+  td code, p code, li code { background: var(--bg-2); padding: 1px 6px; border-radius: 4px; font-size: 12.5px; color: var(--ink); }
+
+  /* Code */
+  pre {
+    background: #0b1220; color: #e2e8f0;
+    padding: 18px 20px; border-radius: 12px;
+    font-size: 12.5px; line-height: 1.65;
+    overflow-x: auto;
+    border: 1px solid #0b1220;
+    margin: 16px 0;
+  }
+  .code-label {
+    display: inline-block;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ink-3);
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    padding: 5px 10px;
+    border-radius: 8px 8px 0 0;
+    margin-top: 16px;
+  }
+  .code-label + pre { margin-top: 0; border-radius: 0 12px 12px 12px; }
+  code { font-family: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace; }
+  pre code { color: inherit; }
+  .tok-k { color: #c4b5fd; }
+  .tok-s { color: #86efac; }
+  .tok-c { color: #94a3b8; font-style: italic; }
+  .tok-n { color: #fcd34d; }
+  .tok-p { color: #93c5fd; }
+  .tok-t { color: #fda4af; }
+
+  /* Diagrams */
+  .diagram {
+    background:
+      linear-gradient(180deg, #fff, #fff),
+      repeating-linear-gradient(0deg, var(--line) 0 1px, transparent 1px 24px);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 24px;
+    overflow-x: auto;
+    margin: 16px 0;
+  }
+  .diagram .caption { color: var(--ink-3); font-size: 12.5px; margin-top: 8px; text-align: center; }
+
+  /* Q&A */
+  .qa { border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; }
+  .qa + .qa { margin-top: 12px; }
+  .qa .q {
+    font-weight: 600; color: var(--ink);
+    display: flex; gap: 10px; align-items: baseline;
+  }
+  .qa .q::before {
+    content: "Q"; flex-shrink: 0;
+    width: 22px; height: 22px; border-radius: 6px;
+    background: var(--blue-soft); color: var(--blue);
+    font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .qa .a { margin-top: 8px; color: var(--ink-2); font-size: 14.5px; }
+  .qa .a::before {
+    content: "A"; display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 6px;
+    background: var(--green-soft); color: var(--green);
+    font-size: 12px; font-weight: 700; margin-right: 10px; vertical-align: top;
+  }
+  .qa .a-body { display: inline-block; vertical-align: top; width: calc(100% - 36px); }
+  .qa .a-body p { margin: 0 0 8px; }
+  .qa .a-body p:last-child { margin: 0; }
+
+  /* Footer */
+  footer { margin-top: 80px; color: var(--ink-3); font-size: 12.5px; text-align: center; border-top: 1px solid var(--line); padding-top: 24px; }
+
+  /* Print */
+  @media print {
+    .page { padding: 0; max-width: 100%; }
+    section { break-inside: avoid; page-break-inside: avoid; }
+    .cover { break-after: page; page-break-after: always; }
+    h2 { break-after: avoid; }
+    pre, table, .diagram, .qa { break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- COVER -->
+  <div class="cover">
+    <div class="eyebrow">Everything Doc · Interview Ready</div>
+    <h1 class="title">AI Medical Report Simplifier</h1>
+    <p class="subtitle">
+      A full-stack web app that ingests medical reports (PDF or text),
+      uses Google Gemini to translate them into plain-English summaries with risk levels,
+      and stores the results in MongoDB for later review. This document walks through every
+      file, every decision, and the questions you should expect about all of it.
+    </p>
+    <div class="pill-row">
+      <span class="pill blue">Next.js 16 · App Router</span>
+      <span class="pill blue">React 19</span>
+      <span class="pill blue">TypeScript</span>
+      <span class="pill teal">Tailwind v4</span>
+      <span class="pill violet">Express.js</span>
+      <span class="pill green">MongoDB</span>
+      <span class="pill amber">Gemini AI</span>
+      <span class="pill rose">pdf-parse · Tesseract OCR</span>
+    </div>
+
+    <nav class="toc">
+      <a href="#overview"><span>1 · Project Overview</span><span>What & Why</span></a>
+      <a href="#arch"><span>2 · Architecture</span><span>System Diagram</span></a>
+      <a href="#flow"><span>3 · End-to-End Flow</span><span>Sequence Diagram</span></a>
+      <a href="#frontend"><span>4 · Frontend Deep Dive</span><span>app/ · components/</span></a>
+      <a href="#backend"><span>5 · Backend Deep Dive</span><span>Express · Services</span></a>
+      <a href="#ai"><span>6 · AI Layer</span><span>Gemini Prompt</span></a>
+      <a href="#data"><span>7 · Data Model</span><span>MongoDB</span></a>
+      <a href="#tech"><span>8 · Tech Explained</span><span>Why each tool</span></a>
+      <a href="#compare"><span>9 · Comparison Tables</span><span>Tradeoffs</span></a>
+      <a href="#tradeoffs"><span>10 · Design Decisions</span><span>Notable Choices</span></a>
+      <a href="#interview"><span>11 · Interview Q&amp;A</span><span>20+ questions</span></a>
+      <a href="#improve"><span>12 · What I'd Improve</span><span>Roadmap</span></a>
+    </nav>
+  </div>
+
+  <!-- 1. OVERVIEW -->
+  <section id="overview">
+    <h2><span class="num">1</span>Project Overview</h2>
+    <p class="lead">What the app is, who it's for, and the constraints that shaped every decision in the rest of this document.</p>
+
+    <h3>The problem in plain terms</h3>
+    <p>
+      A typical lab panel has 20–40 numeric values with reference ranges, abbreviations, and units. Hand it to a non-clinician and the questions are always the same: "Which numbers actually matter? Is anything out of range? Should I worry, or just wait for my next checkup?" Existing tools either dump the raw values back into a table (no help) or charge for a clinician review (slow, expensive). The app exists to fill that middle gap — a fast, friendly second-read that gives a patient enough context to ask better questions at their next appointment.
+    </p>
+
+    <h3>The shape of the solution</h3>
+    <p>
+      The user does one of two things: drops a PDF lab report, or pastes the text from a portal screenshot. Optionally they include their age. The frontend hands it to the backend, the backend pulls out the text (with an OCR fallback for scans), and Gemini transforms it into a structured response with five parts:
+    </p>
+    <ol>
+      <li><strong>Summary</strong> — 5–8 plain-English bullets covering what was measured.</li>
+      <li><strong>Key findings</strong> — each abnormal value tagged <code>Normal</code> / <code>Slightly High</code> / <code>Slightly Low</code> / <code>Concerning</code>.</li>
+      <li><strong>What it means</strong> — a single paragraph translating the findings into health impact.</li>
+      <li><strong>Next steps</strong> — actionable suggestions (e.g. "ask your doctor about iron supplementation").</li>
+      <li><strong>Overall risk level</strong> — one of <code>Low</code> / <code>Moderate</code> / <code>High</code>, which drives a color banner at the top of the result.</li>
+    </ol>
+    <p>The result is saved to MongoDB so the user can revisit older reports without re-uploading.</p>
+
+    <h3>Non-goals (very important to call out in interviews)</h3>
+    <ul>
+      <li><strong>Not a diagnostic tool.</strong> Every output ends with a disclaimer enforced by both the prompt and the UI.</li>
+      <li><strong>Not HIPAA/PHI compliant.</strong> Report text is sent to a third-party LLM and stored in MongoDB without encryption-at-rest guarantees. A real deployment would need a BAA-covered LLM provider and a hardened storage layer.</li>
+      <li><strong>Not multi-tenant.</strong> Anyone who hits the API can read every report — there's no auth layer in this build (deliberately scoped out; see §12).</li>
+    </ul>
+
+    <div class="callout amber">
+      <strong>Disclaimer baked into every output:</strong> "This is not a medical diagnosis. Consult a doctor." — enforced both in the Gemini prompt and as a fixed amber-bordered card in <code>ResultCard.tsx</code>.
+    </div>
+  </section>
+
+  <!-- 2. ARCHITECTURE -->
+  <section id="arch">
+    <h2 class="violet"><span class="num">2</span>System Architecture</h2>
+    <p class="lead">Three loosely-coupled layers. The boundaries aren't accidental — each one corresponds to a different deployment target, a different scaling story, and a different set of failures.</p>
+
+    <h3>The big picture</h3>
+    <div class="diagram">
+      <svg viewBox="0 0 900 360" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui">
+        <rect x="20" y="60" width="220" height="240" rx="14" fill="#eff6ff" stroke="#bfdbfe"/>
+        <text x="130" y="84" font-size="13" font-weight="700" fill="#1d4ed8" text-anchor="middle">CLIENT · Next.js 16</text>
+        <rect x="40" y="100" width="180" height="36" rx="8" fill="#fff" stroke="#dbeafe"/>
+        <text x="130" y="123" font-size="12" text-anchor="middle" fill="#1e3a8a">app/page.tsx (Dashboard)</text>
+        <rect x="40" y="146" width="180" height="36" rx="8" fill="#fff" stroke="#dbeafe"/>
+        <text x="130" y="169" font-size="12" text-anchor="middle" fill="#1e3a8a">UploadBox · ResultCard</text>
+        <rect x="40" y="192" width="180" height="36" rx="8" fill="#fff" stroke="#dbeafe"/>
+        <text x="130" y="215" font-size="12" text-anchor="middle" fill="#1e3a8a">lib/api.ts (fetch client)</text>
+        <rect x="40" y="238" width="180" height="36" rx="8" fill="#fff" stroke="#dbeafe"/>
+        <text x="130" y="261" font-size="12" text-anchor="middle" fill="#1e3a8a">Tailwind v4 styles</text>
+
+        <rect x="340" y="60" width="220" height="240" rx="14" fill="#f5f3ff" stroke="#ddd6fe"/>
+        <text x="450" y="84" font-size="13" font-weight="700" fill="#6d28d9" text-anchor="middle">SERVER · Express :5000</text>
+        <rect x="360" y="100" width="180" height="36" rx="8" fill="#fff" stroke="#ede9fe"/>
+        <text x="450" y="123" font-size="12" text-anchor="middle" fill="#4c1d95">routes/reports.js</text>
+        <rect x="360" y="146" width="180" height="36" rx="8" fill="#fff" stroke="#ede9fe"/>
+        <text x="450" y="169" font-size="12" text-anchor="middle" fill="#4c1d95">services/pdfService.js</text>
+        <rect x="360" y="192" width="180" height="36" rx="8" fill="#fff" stroke="#ede9fe"/>
+        <text x="450" y="215" font-size="12" text-anchor="middle" fill="#4c1d95">services/geminiService.js</text>
+        <rect x="360" y="238" width="180" height="36" rx="8" fill="#fff" stroke="#ede9fe"/>
+        <text x="450" y="261" font-size="12" text-anchor="middle" fill="#4c1d95">models/report.js</text>
+
+        <rect x="660" y="60" width="220" height="110" rx="14" fill="#fffbeb" stroke="#fde68a"/>
+        <text x="770" y="84" font-size="13" font-weight="700" fill="#b45309" text-anchor="middle">GOOGLE GEMINI</text>
+        <text x="770" y="108" font-size="12" fill="#7c2d12" text-anchor="middle">gemini-flash model</text>
+        <text x="770" y="128" font-size="12" fill="#7c2d12" text-anchor="middle">Structured JSON output</text>
+        <text x="770" y="148" font-size="12" fill="#7c2d12" text-anchor="middle">API key auth</text>
+
+        <rect x="660" y="190" width="220" height="110" rx="14" fill="#ecfdf5" stroke="#a7f3d0"/>
+        <text x="770" y="214" font-size="13" font-weight="700" fill="#047857" text-anchor="middle">MONGODB</text>
+        <text x="770" y="238" font-size="12" fill="#064e3b" text-anchor="middle">reports collection</text>
+        <text x="770" y="258" font-size="12" fill="#064e3b" text-anchor="middle">One document per analysis</text>
+        <text x="770" y="278" font-size="12" fill="#064e3b" text-anchor="middle">Sorted by createdAt</text>
+
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 0 L10 5 L0 10 Z" fill="#64748b"/>
+          </marker>
+        </defs>
+        <line x1="240" y1="180" x2="340" y2="180" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr)"/>
+        <text x="290" y="172" font-size="11" text-anchor="middle" fill="#475569">HTTPS · FormData</text>
+        <line x1="560" y1="120" x2="660" y2="120" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr)"/>
+        <text x="610" y="112" font-size="11" text-anchor="middle" fill="#475569">prompt</text>
+        <line x1="660" y1="140" x2="560" y2="140" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr)"/>
+        <text x="610" y="156" font-size="11" text-anchor="middle" fill="#475569">JSON</text>
+        <line x1="560" y1="250" x2="660" y2="250" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr)"/>
+        <text x="610" y="242" font-size="11" text-anchor="middle" fill="#475569">insert / find</text>
+
+        <text x="450" y="335" font-size="12" fill="#64748b" text-anchor="middle">
+          CORS-restricted to http://localhost:3000 · stateless API · DB handle attached per-request
+        </text>
+      </svg>
+      <div class="caption">Figure 2.1 — Three-tier architecture. Frontend talks only to Express; external services are encapsulated server-side.</div>
+    </div>
+
+    <h3>Why three tiers, not two</h3>
+    <p>
+      The most common pushback on this design is: "Next.js has API routes — why a second server?" Three concrete reasons:
+    </p>
+    <ol>
+      <li><strong>Secret hygiene.</strong> The Gemini API key must never end up in a Next.js bundle, even by accident. A separate process makes that boundary physical, not just conventional.</li>
+      <li><strong>Heavy dependencies.</strong> <code>pdf-parse</code>, <code>pdf-to-img</code>, and Tesseract are Node-only, multi-megabyte modules. Bundling them with the Next runtime hurts cold starts and complicates serverless deploys.</li>
+      <li><strong>Independent scaling.</strong> The AI tier is IO-bound and slow (5–8 seconds per call). The frontend is fast and stateless. They have different scaling curves; coupling them forces both to use the bigger one.</li>
+    </ol>
+
+    <h3>What the boundaries cost</h3>
+    <p>
+      Two deployment targets, two process lifecycles, CORS configuration, and a small duplication of types between <code>lib/types.ts</code> and the backend response shape. For this project size those costs are real but small — and the discipline pays off as soon as the system needs auth, queues, or worker pools.
+    </p>
+  </section>
+
+  <!-- 3. FLOW -->
+  <section id="flow">
+    <h2 class="teal"><span class="num">3</span>End-to-End Request Flow</h2>
+    <p class="lead">Following one click — "Analyze Report" — all the way from button press to rendered card. Every arrow on this diagram corresponds to a function call later in this doc.</p>
+
+    <div class="diagram">
+      <svg viewBox="0 0 900 420" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui">
+        <g font-size="12" font-weight="700" fill="#334155">
+          <text x="80" y="30" text-anchor="middle">User</text>
+          <text x="240" y="30" text-anchor="middle">Next.js Client</text>
+          <text x="430" y="30" text-anchor="middle">Express API</text>
+          <text x="620" y="30" text-anchor="middle">Gemini</text>
+          <text x="800" y="30" text-anchor="middle">MongoDB</text>
+        </g>
+        <g stroke="#cbd5e1" stroke-dasharray="3 4">
+          <line x1="80" y1="40" x2="80" y2="400"/>
+          <line x1="240" y1="40" x2="240" y2="400"/>
+          <line x1="430" y1="40" x2="430" y2="400"/>
+          <line x1="620" y1="40" x2="620" y2="400"/>
+          <line x1="800" y1="40" x2="800" y2="400"/>
+        </g>
+        <defs>
+          <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 0 L10 5 L0 10 Z" fill="#475569"/>
+          </marker>
+        </defs>
+        <g font-size="11" fill="#334155">
+          <line x1="80" y1="70" x2="240" y2="70" stroke="#475569" marker-end="url(#a2)"/>
+          <text x="160" y="64" text-anchor="middle">Drop PDF / paste text + age</text>
+          <line x1="240" y1="110" x2="430" y2="110" stroke="#2563eb" marker-end="url(#a2)"/>
+          <text x="335" y="104" text-anchor="middle" fill="#1d4ed8">POST /api/analyze-report (multipart)</text>
+          <rect x="410" y="125" width="40" height="20" rx="4" fill="#ede9fe" stroke="#c4b5fd"/>
+          <text x="430" y="139" text-anchor="middle">extract</text>
+          <text x="430" y="160" text-anchor="middle" font-size="10" fill="#64748b">pdf-parse → OCR fallback</text>
+          <line x1="430" y1="180" x2="620" y2="180" stroke="#d97706" marker-end="url(#a2)"/>
+          <text x="525" y="174" text-anchor="middle" fill="#b45309">generateContent(prompt)</text>
+          <line x1="620" y1="210" x2="430" y2="210" stroke="#d97706" marker-end="url(#a2)"/>
+          <text x="525" y="204" text-anchor="middle" fill="#b45309">JSON (summary, findings, risk)</text>
+          <rect x="410" y="220" width="40" height="20" rx="4" fill="#ede9fe" stroke="#c4b5fd"/>
+          <text x="430" y="234" text-anchor="middle">parse</text>
+          <line x1="430" y1="260" x2="800" y2="260" stroke="#16a34a" marker-end="url(#a2)"/>
+          <text x="615" y="254" text-anchor="middle" fill="#047857">insertOne(report)</text>
+          <line x1="800" y1="290" x2="430" y2="290" stroke="#16a34a" marker-end="url(#a2)"/>
+          <text x="615" y="284" text-anchor="middle" fill="#047857">_id</text>
+          <line x1="430" y1="330" x2="240" y2="330" stroke="#2563eb" marker-end="url(#a2)"/>
+          <text x="335" y="324" text-anchor="middle" fill="#1d4ed8">201 Created + serialized doc</text>
+          <line x1="240" y1="370" x2="80" y2="370" stroke="#475569" marker-end="url(#a2)"/>
+          <text x="160" y="364" text-anchor="middle">Render ResultCard + prepend to list</text>
+        </g>
+      </svg>
+      <div class="caption">Figure 3.1 — Sequence: upload → extraction → AI → persistence → render.</div>
+    </div>
+
+    <h3>Step-by-step, with the actual code that runs</h3>
+    <p>
+      <strong>1 · User submits.</strong> <code>UploadBox</code> calls back into <code>page.tsx</code>'s <code>handleSubmit</code> with the file, text, and age:
+    </p>
+
+    <span class="code-label">app/page.tsx</span>
+<pre><code><span class="tok-k">async function</span> handleSubmit(file: File | <span class="tok-k">null</span>, text: <span class="tok-t">string</span>, age: <span class="tok-t">string</span>) {
+  <span class="tok-n">setIsAnalyzing</span>(<span class="tok-k">true</span>);
+  <span class="tok-n">setError</span>(<span class="tok-k">null</span>);
+  <span class="tok-n">setSelectedReport</span>(<span class="tok-k">null</span>);
+  <span class="tok-k">try</span> {
+    <span class="tok-k">const</span> result = <span class="tok-k">await</span> <span class="tok-n">analyzeReport</span>(file, text, age);
+    <span class="tok-n">setSelectedReport</span>(result);
+    <span class="tok-n">setReports</span>((prev) =&gt; [result, ...prev]);  <span class="tok-c">// prepend so newest is on top</span>
+  } <span class="tok-k">catch</span> (err) {
+    <span class="tok-n">setError</span>(err <span class="tok-k">instanceof</span> Error ? err.message : <span class="tok-s">"Analysis failed. Please try again."</span>);
+  } <span class="tok-k">finally</span> {
+    <span class="tok-n">setIsAnalyzing</span>(<span class="tok-k">false</span>);
+  }
+}</code></pre>
+
+    <p>
+      <strong>2 · Network call.</strong> <code>lib/api.ts</code> builds a <code>FormData</code> (not JSON, because there's a file) and posts to Express:
+    </p>
+
+    <span class="code-label">lib/api.ts</span>
+<pre><code><span class="tok-k">export async function</span> <span class="tok-n">analyzeReport</span>(file: File | <span class="tok-k">null</span>, text: <span class="tok-t">string</span>, patientAge: <span class="tok-t">string</span>): Promise&lt;Report&gt; {
+  <span class="tok-k">const</span> formData = <span class="tok-k">new</span> FormData();
+  <span class="tok-k">if</span> (file)        formData.<span class="tok-n">append</span>(<span class="tok-s">"file"</span>, file);
+  <span class="tok-k">if</span> (text)        formData.<span class="tok-n">append</span>(<span class="tok-s">"text"</span>, text);
+  <span class="tok-k">if</span> (patientAge)  formData.<span class="tok-n">append</span>(<span class="tok-s">"patientAge"</span>, patientAge);
+
+  <span class="tok-k">const</span> res = <span class="tok-k">await</span> <span class="tok-n">fetch</span>(<span class="tok-s">`</span><span class="tok-p">${API_BASE}</span><span class="tok-s">/analyze-report`</span>, { method: <span class="tok-s">"POST"</span>, body: formData });
+  <span class="tok-k">if</span> (!res.ok) {
+    <span class="tok-k">const</span> err = <span class="tok-k">await</span> res.<span class="tok-n">json</span>().<span class="tok-n">catch</span>(() =&gt; ({ error: <span class="tok-s">"Request failed"</span> }));
+    <span class="tok-k">throw new</span> Error(err.error || <span class="tok-s">`Server error: </span><span class="tok-p">${res.status}</span><span class="tok-s">`</span>);
+  }
+  <span class="tok-k">return</span> res.<span class="tok-n">json</span>();
+}</code></pre>
+
+    <p>
+      <strong>3 · Multer parses the body.</strong> Because we used <code>memoryStorage()</code>, <code>req.file.buffer</code> is a Node <code>Buffer</code> — never written to disk.
+    </p>
+    <p>
+      <strong>4 · Text extraction.</strong> If the file ends in <code>.pdf</code>, run <code>pdf-parse</code>; otherwise treat the buffer as UTF-8. If pasted text was provided and no file, use that.
+    </p>
+    <p>
+      <strong>5 · Gemini call.</strong> The text is templated into the prompt (see §6) and sent via <code>model.generateContent</code>. This is the only network call to a third party.
+    </p>
+    <p>
+      <strong>6 · Parse + persist.</strong> The response text gets de-fenced and <code>JSON.parse</code>d. The result is normalized (defaults for missing fields), stamped with <code>createdAt</code>, and inserted into Mongo.
+    </p>
+    <p>
+      <strong>7 · Render.</strong> The serialized doc comes back over the wire, the client prepends it to <code>reports</code>, and <code>ResultCard</code> picks it up via <code>selectedReport</code>.
+    </p>
+
+    <div class="callout">
+      <strong>Performance note:</strong> The Gemini call is the dominant cost (typically 3–8 seconds). The rest of the path runs in tens of milliseconds. That asymmetry is what makes streaming and background jobs the highest-leverage future improvements.
+    </div>
+  </section>
+
+  <!-- 4. FRONTEND -->
+  <section id="frontend">
+    <h2><span class="num">4</span>Frontend Deep Dive</h2>
+    <p class="lead">A single-route App Router project. <code>page.tsx</code> is the only stateful component; everything else is presentational and driven by props.</p>
+
+    <h3>Folder layout, annotated</h3>
+    <span class="code-label">project root</span>
+<pre><code>app/
+  layout.tsx          <span class="tok-c">// Root layout — Geist Sans + Geist Mono fonts, &lt;html&gt;/&lt;body&gt;</span>
+  page.tsx            <span class="tok-c">// Dashboard — the only route, "use client" component</span>
+  globals.css         <span class="tok-c">// Tailwind v4 entrypoint and @theme tokens</span>
+components/
+  Sidebar.tsx         <span class="tok-c">// Left navigation rail; manages active state + scroll targets</span>
+  HeroCard.tsx        <span class="tok-c">// Welcome banner with "Analyze Report" CTA</span>
+  UploadBox.tsx       <span class="tok-c">// Drag-drop PDF, text fallback, age input, submit</span>
+  ResultCard.tsx      <span class="tok-c">// Renders the five AI output sections + risk banner + disclaimer</span>
+  StatusBadge.tsx     <span class="tok-c">// Color-coded chip used in findings and elsewhere</span>
+  ReportList.tsx      <span class="tok-c">// Past analyses with click-to-select and delete</span>
+  RightPanel.tsx      <span class="tok-c">// Tips / metadata column on the right</span>
+  LoadingSkeleton.tsx <span class="tok-c">// ResultSkeleton placeholder shown while AI runs</span>
+lib/
+  types.ts            <span class="tok-c">// Report, KeyFinding — the contract with the backend</span>
+  api.ts              <span class="tok-c">// fetch wrappers: analyzeReport, fetchReports, fetchReport, deleteReport</span></code></pre>
+
+    <h3>The single source of state: <code>app/page.tsx</code></h3>
+    <p>
+      Every interaction routes through this component. It holds six pieces of state, two refs, and the four handlers that talk to the API:
+    </p>
+
+    <span class="code-label">app/page.tsx (state)</span>
+<pre><code><span class="tok-k">const</span> [reports, setReports] = useState&lt;Report[]&gt;([]);
+<span class="tok-k">const</span> [selectedReport, setSelectedReport] = useState&lt;Report | <span class="tok-k">null</span>&gt;(<span class="tok-k">null</span>);
+<span class="tok-k">const</span> [isAnalyzing, setIsAnalyzing] = useState(<span class="tok-k">false</span>);
+<span class="tok-k">const</span> [isLoadingReports, setIsLoadingReports] = useState(<span class="tok-k">true</span>);
+<span class="tok-k">const</span> [error, setError] = useState&lt;<span class="tok-t">string</span> | <span class="tok-k">null</span>&gt;(<span class="tok-k">null</span>);
+<span class="tok-k">const</span> [activeNav, setActiveNav] = useState&lt;NavKey&gt;(<span class="tok-s">"dashboard"</span>);
+
+<span class="tok-k">const</span> uploadRef  = useRef&lt;HTMLDivElement&gt;(<span class="tok-k">null</span>);
+<span class="tok-k">const</span> heroRef    = useRef&lt;HTMLDivElement&gt;(<span class="tok-k">null</span>);
+<span class="tok-k">const</span> reportsRef = useRef&lt;HTMLElement&gt;(<span class="tok-k">null</span>);
+
+useEffect(() =&gt; { <span class="tok-n">loadReports</span>(); }, []);</code></pre>
+
+    <p>
+      <code>reports</code> is the full list; <code>selectedReport</code> is what <code>ResultCard</code> renders. The two flags split into <code>isAnalyzing</code> (post-submit) and <code>isLoadingReports</code> (first-paint) because they drive different UIs — a result skeleton vs. a list skeleton. The refs aren't for DOM mutation; they're scroll targets for the sidebar.
+    </p>
+
+    <h3>Optimistic delete — the most interesting handler</h3>
+    <p>
+      Snapshot, mutate, then revert on failure. This is the pattern I'd point to in an interview if asked "show me React state management you're proud of":
+    </p>
+
+    <span class="code-label">app/page.tsx (handleDelete)</span>
+<pre><code><span class="tok-k">async function</span> handleDelete(report: Report) {
+  <span class="tok-k">const</span> prevReports = reports;
+  <span class="tok-k">const</span> prevSelected = selectedReport;
+  <span class="tok-c">// Optimistic update — revert if the request fails.</span>
+  <span class="tok-n">setReports</span>((rs) =&gt; rs.<span class="tok-n">filter</span>((r) =&gt; r._id !== report._id));
+  <span class="tok-k">if</span> (selectedReport?._id === report._id) <span class="tok-n">setSelectedReport</span>(<span class="tok-k">null</span>);
+  <span class="tok-k">try</span> {
+    <span class="tok-k">await</span> <span class="tok-n">deleteReport</span>(report._id);
+  } <span class="tok-k">catch</span> (err) {
+    <span class="tok-n">setReports</span>(prevReports);
+    <span class="tok-n">setSelectedReport</span>(prevSelected);
+    <span class="tok-n">setError</span>(err <span class="tok-k">instanceof</span> Error ? err.message : <span class="tok-s">"Failed to delete report."</span>);
+  }
+}</code></pre>
+
+    <h3><code>UploadBox</code> — the input surface</h3>
+    <p>
+      Three accepted shapes of input — a dropped PDF, a clicked PDF, or pasted text — collapse to one <code>onSubmit(file, text, age)</code> call. The drop zone is the same DOM element as the file picker (click triggers <code>fileRef.current?.click()</code>), which keeps the affordance unified:
+    </p>
+
+    <span class="code-label">components/UploadBox.tsx (drop handler)</span>
+<pre><code><span class="tok-k">function</span> handleDrop(e: DragEvent) {
+  e.<span class="tok-n">preventDefault</span>();
+  <span class="tok-n">setDragOver</span>(<span class="tok-k">false</span>);
+  <span class="tok-k">const</span> dropped = e.dataTransfer.files[<span class="tok-n">0</span>];
+  <span class="tok-k">if</span> (dropped && dropped.type === <span class="tok-s">"application/pdf"</span>) {
+    <span class="tok-n">setFile</span>(dropped);
+  }
+}
+
+<span class="tok-k">function</span> handleSubmit() {
+  <span class="tok-k">if</span> (!file && !text.<span class="tok-n">trim</span>()) <span class="tok-k">return</span>;   <span class="tok-c">// hard guard — no empty submissions</span>
+  <span class="tok-n">onSubmit</span>(file, text, age);
+}</code></pre>
+
+    <p>
+      The visual state of the drop zone has three branches — idle, drag-over, file-selected — each with a distinct Tailwind class set, which is what produces the blue/green/grey transitions you see in the UI.
+    </p>
+
+    <h3><code>ResultCard</code> — the output surface</h3>
+    <p>
+      Five stacked sections rendered conditionally on <code>report</code>. The risk-level banner is special: it picks one of three gradients based on the value, which is the only place in the codebase where AI output drives visual styling directly:
+    </p>
+
+    <span class="code-label">components/ResultCard.tsx (risk banner)</span>
+<pre><code>&lt;<span class="tok-t">div</span> className={<span class="tok-s">`rounded-2xl p-5 shadow-md ... </span><span class="tok-p">${</span>
+  report.riskLevel === <span class="tok-s">"High"</span>
+    ? <span class="tok-s">"bg-gradient-to-r from-red-500 to-red-600 text-white"</span>
+    : report.riskLevel === <span class="tok-s">"Moderate"</span>
+      ? <span class="tok-s">"bg-gradient-to-r from-yellow-400 to-yellow-500 text-yellow-900"</span>
+      : <span class="tok-s">"bg-gradient-to-r from-green-400 to-green-500 text-white"</span>
+<span class="tok-p">}</span><span class="tok-s">`</span>}&gt;
+  &lt;<span class="tok-t">p</span> className=<span class="tok-s">"text-sm font-medium opacity-80"</span>&gt;Overall Risk Level&lt;/<span class="tok-t">p</span>&gt;
+  &lt;<span class="tok-t">p</span> className=<span class="tok-s">"text-2xl font-bold"</span>&gt;{report.riskLevel}&lt;/<span class="tok-t">p</span>&gt;
+&lt;/<span class="tok-t">div</span>&gt;</code></pre>
+
+    <h3><code>StatusBadge</code> — every chip you see</h3>
+    <p>
+      A pure, stateless component. It accepts the AI-emitted enum and resolves to a Tailwind class plus a small colored dot. Two lookup tables drive it:
+    </p>
+
+    <span class="code-label">components/StatusBadge.tsx</span>
+<pre><code><span class="tok-k">const</span> statusStyles: Record&lt;<span class="tok-t">string</span>, <span class="tok-t">string</span>&gt; = {
+  Normal:           <span class="tok-s">"bg-green-50 text-green-700 border-green-200"</span>,
+  <span class="tok-s">"Slightly High"</span>:  <span class="tok-s">"bg-yellow-50 text-yellow-700 border-yellow-200"</span>,
+  <span class="tok-s">"Slightly Low"</span>:   <span class="tok-s">"bg-yellow-50 text-yellow-700 border-yellow-200"</span>,
+  Concerning:       <span class="tok-s">"bg-red-50 text-red-700 border-red-200"</span>,
+  Low: <span class="tok-s">"bg-green-50 text-green-700 border-green-200"</span>,
+  Moderate: <span class="tok-s">"bg-yellow-50 text-yellow-700 border-yellow-200"</span>,
+  High: <span class="tok-s">"bg-red-50 text-red-700 border-red-200"</span>,
+};
+
+<span class="tok-k">export default function</span> StatusBadge({ status }: StatusBadgeProps) {
+  <span class="tok-k">const</span> style = statusStyles[status] || <span class="tok-s">"bg-gray-50 text-gray-700 border-gray-200"</span>;
+  <span class="tok-c">// ... renders a &lt;span&gt; with a dot + label</span>
+}</code></pre>
+
+    <p>
+      The fallback to grey is deliberate — if the AI hallucinates an unknown status, the UI degrades to a neutral chip instead of throwing.
+    </p>
+
+    <h3>Navigation without routing</h3>
+    <p>
+      The sidebar looks like a router but isn't. <code>handleNavigate</code> sets active state and scrolls a ref into view:
+    </p>
+
+    <span class="code-label">app/page.tsx (handleNavigate)</span>
+<pre><code><span class="tok-k">function</span> handleNavigate(key: NavKey) {
+  <span class="tok-n">setActiveNav</span>(key);
+  <span class="tok-k">if</span> (key === <span class="tok-s">"dashboard"</span>)   heroRef.current?.<span class="tok-n">scrollIntoView</span>({ behavior: <span class="tok-s">"smooth"</span>, block: <span class="tok-s">"start"</span> });
+  <span class="tok-k">else if</span> (key === <span class="tok-s">"upload"</span>)  uploadRef.current?.<span class="tok-n">scrollIntoView</span>({ behavior: <span class="tok-s">"smooth"</span>, block: <span class="tok-s">"start"</span> });
+  <span class="tok-k">else if</span> (key === <span class="tok-s">"reports"</span>) reportsRef.current?.<span class="tok-n">scrollIntoView</span>({ behavior: <span class="tok-s">"smooth"</span>, block: <span class="tok-s">"start"</span> });
+  <span class="tok-k">else if</span> (key === <span class="tok-s">"settings"</span>) <span class="tok-n">setShowSettings</span>(<span class="tok-k">true</span>);
+}</code></pre>
+
+    <p>
+      Cheap, accessible enough, and keeps the entire app a single component tree without URL-driven hydration costs. The tradeoff: no deep-linking to a specific report yet.
+    </p>
+  </section>
+
+  <!-- 5. BACKEND -->
+  <section id="backend">
+    <h2 class="violet"><span class="num">5</span>Backend Deep Dive</h2>
+    <p class="lead">A textbook Express server. The file count is small on purpose: routes are thin, services do real work, the model layer is a tiny CRUD wrapper.</p>
+
+    <h3>Bootstrap</h3>
+    <p>
+      <code>server.js</code> is the entire bootstrap. It builds the app inside an <code>async</code> function so the Mongo connection can be awaited before the server starts listening — no race where requests arrive before <code>req.db</code> is attached:
+    </p>
+
+    <span class="code-label">backend/server.js</span>
+<pre><code><span class="tok-k">require</span>(<span class="tok-s">"dotenv"</span>).<span class="tok-n">config</span>();
+<span class="tok-k">const</span> express = <span class="tok-k">require</span>(<span class="tok-s">"express"</span>);
+<span class="tok-k">const</span> cors    = <span class="tok-k">require</span>(<span class="tok-s">"cors"</span>);
+<span class="tok-k">const</span> { MongoClient } = <span class="tok-k">require</span>(<span class="tok-s">"mongodb"</span>);
+<span class="tok-k">const</span> reportsRouter = <span class="tok-k">require</span>(<span class="tok-s">"./routes/reports"</span>);
+
+<span class="tok-k">async function</span> createApp() {
+  <span class="tok-k">const</span> app = <span class="tok-n">express</span>();
+  app.<span class="tok-n">use</span>(<span class="tok-n">cors</span>({ origin: <span class="tok-s">"http://localhost:3000"</span> }));
+  app.<span class="tok-n">use</span>(express.<span class="tok-n">json</span>());
+
+  <span class="tok-k">const</span> mongoUri = process.env.MONGODB_URI || <span class="tok-s">"mongodb://localhost:27017"</span>;
+  <span class="tok-k">const</span> dbName   = process.env.MONGODB_DB  || <span class="tok-s">"health_reports"</span>;
+  <span class="tok-k">const</span> client = <span class="tok-k">new</span> MongoClient(mongoUri);
+  <span class="tok-k">await</span> client.<span class="tok-n">connect</span>();
+  <span class="tok-k">const</span> db = client.<span class="tok-n">db</span>(dbName);
+
+  <span class="tok-c">// Attach the shared DB handle to every request. Pooled internally by the driver.</span>
+  app.<span class="tok-n">use</span>((req, _res, next) =&gt; { req.db = db; <span class="tok-n">next</span>(); });
+  app.<span class="tok-n">use</span>(<span class="tok-s">"/api"</span>, reportsRouter);
+  app.<span class="tok-n">get</span>(<span class="tok-s">"/api/health"</span>, (_req, res) =&gt; res.<span class="tok-n">json</span>({ status: <span class="tok-s">"ok"</span> }));
+  <span class="tok-k">return</span> app;
+}
+
+<span class="tok-n">createApp</span>().<span class="tok-n">then</span>((app) =&gt; {
+  <span class="tok-k">const</span> port = process.env.PORT || <span class="tok-n">5000</span>;
+  app.<span class="tok-n">listen</span>(port, () =&gt; console.<span class="tok-n">log</span>(<span class="tok-s">`Server listening on :</span><span class="tok-p">${port}</span><span class="tok-s">`</span>));
+}).<span class="tok-n">catch</span>((err) =&gt; { console.<span class="tok-n">error</span>(<span class="tok-s">"Failed to start server:"</span>, err); process.<span class="tok-n">exit</span>(<span class="tok-n">1</span>); });</code></pre>
+
+    <h3>The route file</h3>
+    <p>
+      <code>routes/reports.js</code> defines four endpoints. The interesting one is <code>POST /analyze-report</code> — it has the only branching logic. Everything else is a thin pass-through to <code>models/report.js</code>:
+    </p>
+
+    <span class="code-label">backend/routes/reports.js (analyze)</span>
+<pre><code><span class="tok-k">const</span> upload = <span class="tok-n">multer</span>({ storage: multer.<span class="tok-n">memoryStorage</span>() });
+
+router.<span class="tok-n">post</span>(<span class="tok-s">"/analyze-report"</span>, upload.<span class="tok-n">single</span>(<span class="tok-s">"file"</span>), <span class="tok-k">async</span> (req, res) =&gt; {
+  <span class="tok-k">let</span> reportText = <span class="tok-s">""</span>;
+  <span class="tok-k">let</span> patientAge = <span class="tok-k">null</span>;
+
+  <span class="tok-c">// 1. Prefer file → extract text (PDF or raw)</span>
+  <span class="tok-k">if</span> (req.file) {
+    <span class="tok-k">const</span> filename = (req.file.originalname || <span class="tok-s">""</span>).<span class="tok-n">toLowerCase</span>();
+    <span class="tok-k">if</span> (filename.<span class="tok-n">endsWith</span>(<span class="tok-s">".pdf"</span>)) {
+      reportText = <span class="tok-k">await</span> <span class="tok-n">extractTextFromPdf</span>(req.file.buffer);
+    } <span class="tok-k">else</span> {
+      reportText = req.file.buffer.<span class="tok-n">toString</span>(<span class="tok-s">"utf-8"</span>);
+    }
+  }
+
+  <span class="tok-c">// 2. Fall back to pasted text</span>
+  <span class="tok-k">if</span> (!reportText.<span class="tok-n">trim</span>() && req.body?.text) reportText = req.body.text.<span class="tok-n">trim</span>();
+  <span class="tok-k">if</span> (req.body?.patientAge) patientAge = req.body.patientAge;
+  <span class="tok-k">if</span> (!reportText) <span class="tok-k">return</span> res.<span class="tok-n">status</span>(<span class="tok-n">400</span>).<span class="tok-n">json</span>({ error: <span class="tok-s">"No report text provided..."</span> });
+
+  <span class="tok-c">// 3. AI</span>
+  <span class="tok-k">let</span> analysis;
+  <span class="tok-k">try</span>   { analysis = <span class="tok-k">await</span> <span class="tok-n">analyzeReport</span>(reportText, patientAge); }
+  <span class="tok-k">catch</span> (e) { <span class="tok-k">return</span> res.<span class="tok-n">status</span>(<span class="tok-n">500</span>).<span class="tok-n">json</span>({ error: <span class="tok-s">`AI analysis failed: </span><span class="tok-p">${e.message}</span><span class="tok-s">`</span> }); }
+
+  <span class="tok-c">// 4. Persist + return</span>
+  <span class="tok-k">const</span> saved = <span class="tok-k">await</span> <span class="tok-n">createReport</span>(req.db, { reportText, patientAge, ...analysis });
+  res.<span class="tok-n">status</span>(<span class="tok-n">201</span>).<span class="tok-n">json</span>(saved);
+});</code></pre>
+
+    <p>Four clear phases — extract, validate, AI, persist — and each one fails to a distinct status code (400 / 500 / 201). Easy to read, easy to test, easy to explain.</p>
+
+    <h3>PDF extraction with OCR fallback</h3>
+    <p>
+      <code>pdfService.js</code> is the cleverest file in the backend. Most lab reports are born-digital PDFs and <code>pdf-parse</code> handles them in milliseconds. But the moment someone uploads a scan, the parsed text comes back essentially empty — so we lazy-import Tesseract and OCR each page:
+    </p>
+
+    <span class="code-label">backend/services/pdfService.js</span>
+<pre><code><span class="tok-k">const</span> pdfParse = <span class="tok-k">require</span>(<span class="tok-s">"pdf-parse"</span>);
+
+<span class="tok-c">// Below this threshold of non-whitespace chars, assume the PDF is scanned.</span>
+<span class="tok-k">const</span> OCR_FALLBACK_MIN_CHARS = <span class="tok-n">50</span>;
+
+<span class="tok-k">async function</span> extractTextFromPdf(buffer) {
+  <span class="tok-k">const</span> data = <span class="tok-k">await</span> <span class="tok-n">pdfParse</span>(buffer);
+  <span class="tok-k">const</span> text = data.text || <span class="tok-s">""</span>;
+
+  <span class="tok-k">if</span> (text.<span class="tok-n">replace</span>(/\s+/g, <span class="tok-s">""</span>).length &gt;= OCR_FALLBACK_MIN_CHARS) {
+    <span class="tok-k">return</span> text;       <span class="tok-c">// fast path</span>
+  }
+  <span class="tok-k">try</span>   { <span class="tok-k">return</span> <span class="tok-k">await</span> <span class="tok-n">ocrPdf</span>(buffer); }   <span class="tok-c">// slow path</span>
+  <span class="tok-k">catch</span> (err) {
+    console.<span class="tok-n">error</span>(<span class="tok-s">"OCR fallback failed:"</span>, err.message);
+    <span class="tok-k">return</span> text;       <span class="tok-c">// let caller's empty-text 400 fire</span>
+  }
+}
+
+<span class="tok-k">async function</span> ocrPdf(buffer) {
+  <span class="tok-c">// pdf-to-img is ESM-only — dynamic import keeps this CommonJS module valid.</span>
+  <span class="tok-k">const</span> { pdf } = <span class="tok-k">await import</span>(<span class="tok-s">"pdf-to-img"</span>);
+  <span class="tok-k">const</span> { createWorker } = <span class="tok-k">require</span>(<span class="tok-s">"tesseract.js"</span>);
+
+  <span class="tok-c">// scale=2 roughly doubles DPI — markedly better OCR accuracy at acceptable memory.</span>
+  <span class="tok-k">const</span> document = <span class="tok-k">await</span> <span class="tok-n">pdf</span>(buffer, { scale: <span class="tok-n">2</span> });
+  <span class="tok-k">const</span> worker = <span class="tok-k">await</span> <span class="tok-n">createWorker</span>(<span class="tok-s">"eng"</span>);
+  <span class="tok-k">try</span> {
+    <span class="tok-k">const</span> pageTexts = [];
+    <span class="tok-k">for await</span> (<span class="tok-k">const</span> image <span class="tok-k">of</span> document) {
+      <span class="tok-k">const</span> { data } = <span class="tok-k">await</span> worker.<span class="tok-n">recognize</span>(image);
+      pageTexts.<span class="tok-n">push</span>(data.text);
+    }
+    <span class="tok-k">return</span> pageTexts.<span class="tok-n">join</span>(<span class="tok-s">"\n\n"</span>);
+  } <span class="tok-k">finally</span> { <span class="tok-k">await</span> worker.<span class="tok-n">terminate</span>(); }
+}</code></pre>
+
+    <div class="callout violet">
+      <strong>Three things to point out here:</strong>
+      (1) The threshold is a heuristic, not a contract — easy to tweak with telemetry later.
+      (2) Dynamic <code>import("pdf-to-img")</code> sidesteps a CJS/ESM interop trap.
+      (3) <code>worker.terminate()</code> is in a <code>finally</code> so the OCR engine doesn't leak even on partial failures.
+    </div>
+
+    <h3>The model layer</h3>
+    <p>
+      <code>models/report.js</code> is a 40-line CRUD wrapper. The only non-trivial thing it does is serialize <code>_id</code> and <code>createdAt</code> so the client never deals with BSON types:
+    </p>
+
+    <span class="code-label">backend/models/report.js</span>
+<pre><code><span class="tok-k">function</span> serialize(doc) {
+  <span class="tok-k">if</span> (!doc) <span class="tok-k">return</span> doc;
+  <span class="tok-k">return</span> {
+    ...doc,
+    _id: doc._id.<span class="tok-n">toString</span>(),
+    createdAt: doc.createdAt ? doc.createdAt.<span class="tok-n">toISOString</span>() : <span class="tok-k">null</span>,
+  };
+}
+
+<span class="tok-k">async function</span> createReport(db, data) {
+  <span class="tok-k">const</span> doc = {
+    reportText: data.reportText || <span class="tok-s">""</span>,
+    patientAge: data.patientAge ?? <span class="tok-k">null</span>,
+    summary:     data.summary     || [],
+    keyFindings: data.keyFindings || [],
+    meaning:     data.meaning     || <span class="tok-s">""</span>,
+    nextSteps:   data.nextSteps   || [],
+    riskLevel:   data.riskLevel   || <span class="tok-s">""</span>,
+    createdAt:   <span class="tok-k">new</span> Date(),
+  };
+  <span class="tok-k">const</span> result = <span class="tok-k">await</span> db.<span class="tok-n">collection</span>(<span class="tok-s">"reports"</span>).<span class="tok-n">insertOne</span>(doc);
+  <span class="tok-k">return</span> <span class="tok-n">serialize</span>({ ...doc, _id: result.insertedId });
+}
+
+<span class="tok-k">async function</span> getAllReports(db, limit = <span class="tok-n">20</span>) {
+  <span class="tok-k">const</span> docs = <span class="tok-k">await</span> db.<span class="tok-n">collection</span>(<span class="tok-s">"reports"</span>)
+    .<span class="tok-n">find</span>().<span class="tok-n">sort</span>({ createdAt: -<span class="tok-n">1</span> }).<span class="tok-n">limit</span>(limit).<span class="tok-n">toArray</span>();
+  <span class="tok-k">return</span> docs.<span class="tok-n">map</span>(serialize);
+}</code></pre>
+  </section>
+
+  <!-- 6. AI LAYER -->
+  <section id="ai">
+    <h2 class="amber"><span class="num">6</span>The AI Layer</h2>
+    <p class="lead">One model, one prompt, strict JSON. The whole system rests on the prompt's reliability, so the file is small but every line earns its place.</p>
+
+    <h3>What the service looks like end-to-end</h3>
+    <p>
+      Just three steps: interpolate inputs into a template, call <code>generateContent</code>, parse the result. The cleverness is split between the prompt (in defining the contract) and the parser (in being defensive about it):
+    </p>
+
+    <span class="code-label">backend/services/geminiService.js (full file)</span>
+<pre><code><span class="tok-k">const</span> { GoogleGenerativeAI } = <span class="tok-k">require</span>(<span class="tok-s">"@google/generative-ai"</span>);
+<span class="tok-k">const</span> genAI = <span class="tok-k">new</span> GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+
+<span class="tok-k">const</span> PROMPT_TEMPLATE = <span class="tok-s">`You are an AI medical assistant ... </span><span class="tok-c">/* see below */</span><span class="tok-s">`</span>;
+
+<span class="tok-k">async function</span> analyzeReport(reportText, patientAge) {
+  <span class="tok-k">const</span> ageStr = patientAge ? <span class="tok-n">String</span>(patientAge) : <span class="tok-s">"Not provided"</span>;
+  <span class="tok-k">const</span> prompt = PROMPT_TEMPLATE
+    .<span class="tok-n">replace</span>(<span class="tok-s">"{age}"</span>, ageStr)
+    .<span class="tok-n">replace</span>(<span class="tok-s">"{report_text}"</span>, reportText);
+
+  <span class="tok-k">const</span> model  = genAI.<span class="tok-n">getGenerativeModel</span>({ model: <span class="tok-s">"gemini-3-flash-preview"</span> });
+  <span class="tok-k">const</span> result = <span class="tok-k">await</span> model.<span class="tok-n">generateContent</span>(prompt);
+
+  <span class="tok-c">// Strip code fences the model sometimes adds despite "no markdown" instructions.</span>
+  <span class="tok-k">let</span> raw = result.response.<span class="tok-n">text</span>().<span class="tok-n">trim</span>();
+  raw = raw.<span class="tok-n">replace</span>(/^```(?:json)?\s*/i, <span class="tok-s">""</span>).<span class="tok-n">replace</span>(/\s*```$/i, <span class="tok-s">""</span>);
+
+  <span class="tok-k">const</span> parsed = JSON.<span class="tok-n">parse</span>(raw);
+
+  <span class="tok-c">// Normalize: every field has a safe default so a partial response never crashes the renderer.</span>
+  <span class="tok-k">return</span> {
+    summary:    parsed.summary    || [],
+    keyFindings: (parsed.key_findings || []).<span class="tok-n">map</span>((f) =&gt; ({
+      name:   f.name   || <span class="tok-s">""</span>,
+      status: f.status || <span class="tok-s">"Normal"</span>,
+      value:  f.value  || <span class="tok-s">""</span>,
+    })),
+    meaning:    parsed.meaning    || <span class="tok-s">""</span>,
+    nextSteps:  parsed.next_steps || [],
+    riskLevel:  parsed.risk_level || <span class="tok-s">"Low"</span>,
+  };
+}</code></pre>
+
+    <h3>The prompt itself</h3>
+    <p>
+      Six numbered sections, each with a constraint. The model is told what to output, in what format, at what length, with which enums. The biggest wins are <em>numbering</em> (forces ordered output the model honors) and <em>example JSON</em> at the bottom (anchors the shape):
+    </p>
+
+    <span class="code-label">backend/services/geminiService.js (prompt)</span>
+<pre><code>You are an AI medical assistant designed to simplify complex medical reports
+into clear, patient-friendly explanations.
+
+INPUT:
+- Raw medical report text
+- Patient age (optional): {age}
+
+MEDICAL REPORT:
+"""
+{report_text}
+"""
+
+OUTPUT REQUIREMENTS:
+
+1. SIMPLE SUMMARY:
+- Explain in very simple language
+- Avoid jargon or explain it
+- 5-8 bullet points
+
+2. KEY FINDINGS:
+- Highlight abnormal values
+- Label each finding with one of: Normal, Slightly High, Slightly Low, Concerning
+
+3. WHAT IT MEANS:
+- Explain health impact clearly
+
+4. NEXT STEPS:
+- Actionable suggestions
+
+5. RISK LEVEL:
+- Low / Moderate / High
+
+6. ADD DISCLAIMER:
+"This is not a medical diagnosis. Consult a doctor."
+
+RETURN STRICT JSON (no markdown, no code fences, just raw JSON):
+{
+  "summary": ["bullet point 1", "bullet point 2", ...],
+  "key_findings": [
+    {"name": "finding name", "status": "Normal|Slightly High|Slightly Low|Concerning", "value": "actual value"},
+    ...
+  ],
+  "meaning": "paragraph explaining health impact",
+  "next_steps": ["step 1", "step 2", ...],
+  "risk_level": "Low|Moderate|High"
+}</code></pre>
+
+    <h3>Why this prompt works</h3>
+    <ul>
+      <li><strong>Role anchoring.</strong> "AI medical assistant" is specific enough to nudge tone (cautious, patient-friendly) without claiming clinical authority.</li>
+      <li><strong>Hard enums.</strong> The four finding statuses and three risk levels are baked into the prompt and the parser, so the UI can switch on them safely.</li>
+      <li><strong>Negative instruction.</strong> "no markdown, no code fences" — paired with the regex strip — covers the most common LLM JSON-pollution failure modes.</li>
+      <li><strong>Shape anchor.</strong> Showing the exact JSON skeleton at the end teaches the model what success looks like better than any English description.</li>
+    </ul>
+
+    <h3>What still breaks</h3>
+    <p>
+      Even with all that, sometimes the model returns a JSON object with extra keys, a missing key, or a status string outside the enum. The normalization step (defaults + the StatusBadge grey fallback) catches those gracefully. The next iteration would wrap this in a Zod schema and retry with a "your previous response wasn't valid — return only JSON matching the schema" follow-up prompt.
+    </p>
+  </section>
+
+  <!-- 7. DATA -->
+  <section id="data">
+    <h2 class="green"><span class="num">7</span>Data Model</h2>
+    <p class="lead">One collection, append-only in practice. The shape is dictated by what Gemini emits, which makes Mongo the obvious fit — you can change the prompt and the documents adapt without a migration.</p>
+
+    <h3>The document, field by field</h3>
+    <table>
+      <thead><tr><th>Field</th><th>Type</th><th>Source</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td><code>_id</code></td><td>ObjectId</td><td>Mongo</td><td>Serialized to string before sending to the client.</td></tr>
+        <tr><td><code>reportText</code></td><td>string</td><td>PDF extract / user paste</td><td>Stored so the original can be re-rendered or re-analyzed later.</td></tr>
+        <tr><td><code>patientAge</code></td><td>string \| null</td><td>Form input</td><td>Optional; threaded into the prompt as <code>{age}</code>.</td></tr>
+        <tr><td><code>summary</code></td><td>string[]</td><td>Gemini</td><td>5–8 plain-English bullets.</td></tr>
+        <tr><td><code>keyFindings</code></td><td>KeyFinding[]</td><td>Gemini</td><td><code>{ name, status, value }</code>. <code>status</code> is one of four enum values.</td></tr>
+        <tr><td><code>meaning</code></td><td>string</td><td>Gemini</td><td>One paragraph of health-impact narrative.</td></tr>
+        <tr><td><code>nextSteps</code></td><td>string[]</td><td>Gemini</td><td>Actionable suggestions.</td></tr>
+        <tr><td><code>riskLevel</code></td><td>"Low" \| "Moderate" \| "High"</td><td>Gemini</td><td>Drives the gradient banner color in <code>ResultCard</code>.</td></tr>
+        <tr><td><code>createdAt</code></td><td>Date</td><td>Server</td><td>Set by Node, not the AI — keeps timestamps trustworthy.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>A real document (after serialization)</h3>
+
+    <span class="code-label">example response from /api/reports/:id</span>
+<pre><code>{
+  <span class="tok-p">"_id"</span>: <span class="tok-s">"6536a1b9c1d2e3f4a5b6c7d8"</span>,
+  <span class="tok-p">"reportText"</span>: <span class="tok-s">"CBC: Hemoglobin 11.8 g/dL ..."</span>,
+  <span class="tok-p">"patientAge"</span>: <span class="tok-s">"45"</span>,
+  <span class="tok-p">"summary"</span>: [
+    <span class="tok-s">"Your red blood cell count is slightly below the normal range."</span>,
+    <span class="tok-s">"Most other values look healthy."</span>
+  ],
+  <span class="tok-p">"keyFindings"</span>: [
+    { <span class="tok-p">"name"</span>: <span class="tok-s">"Hemoglobin"</span>,        <span class="tok-p">"status"</span>: <span class="tok-s">"Slightly Low"</span>, <span class="tok-p">"value"</span>: <span class="tok-s">"11.8 g/dL"</span> },
+    { <span class="tok-p">"name"</span>: <span class="tok-s">"White Blood Cells"</span>, <span class="tok-p">"status"</span>: <span class="tok-s">"Normal"</span>,       <span class="tok-p">"value"</span>: <span class="tok-s">"7.2 x10⁹/L"</span> }
+  ],
+  <span class="tok-p">"meaning"</span>: <span class="tok-s">"Slightly low hemoglobin can indicate mild iron deficiency..."</span>,
+  <span class="tok-p">"nextSteps"</span>: [
+    <span class="tok-s">"Discuss iron intake with your doctor."</span>,
+    <span class="tok-s">"Repeat the CBC in 6–8 weeks."</span>
+  ],
+  <span class="tok-p">"riskLevel"</span>: <span class="tok-s">"Low"</span>,
+  <span class="tok-p">"createdAt"</span>: <span class="tok-s">"2026-05-15T14:22:09.123Z"</span>
+}</code></pre>
+
+    <h3>Where the TypeScript contract lives</h3>
+    <p>
+      The frontend mirror is in <code>lib/types.ts</code>. Note that <code>status</code> and <code>riskLevel</code> are unions, which means every consumer gets compile-time guarantees:
+    </p>
+
+    <span class="code-label">lib/types.ts</span>
+<pre><code><span class="tok-k">export interface</span> KeyFinding {
+  name: <span class="tok-t">string</span>;
+  status: <span class="tok-s">"Normal"</span> | <span class="tok-s">"Slightly High"</span> | <span class="tok-s">"Slightly Low"</span> | <span class="tok-s">"Concerning"</span>;
+  value: <span class="tok-t">string</span>;
+}
+
+<span class="tok-k">export interface</span> Report {
+  _id: <span class="tok-t">string</span>;
+  reportText: <span class="tok-t">string</span>;
+  patientAge?: <span class="tok-t">string</span> | <span class="tok-k">null</span>;
+  summary: <span class="tok-t">string</span>[];
+  keyFindings: KeyFinding[];
+  meaning: <span class="tok-t">string</span>;
+  nextSteps: <span class="tok-t">string</span>[];
+  riskLevel: <span class="tok-s">"Low"</span> | <span class="tok-s">"Moderate"</span> | <span class="tok-s">"High"</span>;
+  createdAt: <span class="tok-t">string</span>;
+}</code></pre>
+
+    <div class="callout green">
+      <strong>Why one collection?</strong> The data is naturally document-shaped — one report → one analysis → nested arrays/objects. Splitting findings into a separate collection would invite joins for zero queryable benefit. The simplicity is the point.
+    </div>
+  </section>
+
+  <!-- 8. TECH EXPLAINED -->
+  <section id="tech">
+    <h2 class="teal"><span class="num">8</span>Tech Stack — In Brief</h2>
+    <p class="lead">For each dependency: what it is, the role it plays here, and why it was chosen over the alternatives. This is the section interviewers reach for first.</p>
+
+    <div class="grid-2 stack">
+      <div class="card">
+        <h4 style="color:var(--blue)">Next.js 16 (App Router)</h4>
+        <p>The React meta-framework. Provides routing, bundling via Turbopack, server/client component separation, and a production server. Here it serves a single client-side route, but the App Router gives us future room to add a server-rendered share page or auth-gated routes without ripping out the foundation.</p>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--blue)">React 19 + TypeScript (strict)</h4>
+        <p>React handles the UI tree; TypeScript catches contract drift. The interesting React 19 features in play are <code>useRef</code> as a plain prop and improved Suspense — neither central here, but the version matters when an interviewer asks "are you on the latest React?"</p>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--teal)">Tailwind CSS v4</h4>
+        <p>Utility-first styling. v4 is a major rewrite — zero-config, <code>@import "tailwindcss"</code> in <code>globals.css</code>, custom tokens declared with <code>@theme inline</code>. Every component reaches for the same palette so visual consistency comes free.</p>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--violet)">Express.js</h4>
+        <p>Minimal Node HTTP framework. Picked for transparency — every middleware in <code>server.js</code> is visible and explainable. Routes are deliberately thin; logic lives in <code>services/</code> and <code>models/</code> so each file stays under 80 lines.</p>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--violet)">Multer</h4>
+        <p>Multipart body parser. Configured with <code>memoryStorage()</code> so uploaded PDFs live as a <code>Buffer</code> in <code>req.file.buffer</code> — never written to disk, which matters for medical content and simplifies cleanup.</p>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--amber)">Google Gemini (<code>@google/generative-ai</code>)</h4>
+        <p>The LLM behind the analysis. Using the Flash-tier model for fast, low-cost calls. The SDK call is one line — <code>model.generateContent(prompt)</code> — but the prompt that goes into it does all the real work.</p>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--rose)">pdf-parse</h4>
+        <p>Pure-JS PDF text extraction. Fast, dependency-light, works perfectly on born-digital PDFs. Doesn't see embedded images, which is exactly why we have an OCR fallback for scans.</p>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--rose)">pdf-to-img + Tesseract.js</h4>
+        <p>An ESM-only PDF page rasterizer + the WASM-compiled Tesseract OCR engine. Only engaged when <code>pdf-parse</code> comes back nearly empty. Bundled with the English language model (<code>eng.traineddata</code>) checked into <code>backend/</code>.</p>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--green)">MongoDB (official driver)</h4>
+        <p>Document database. Each analysis is one document, which naturally matches the JSON shape Gemini returns. We use the official driver rather than Mongoose to keep <code>models/report.js</code> tiny and the abstraction count low.</p>
+      </div>
+      <div class="card">
+        <h4 style="color:var(--ink)">dotenv · cors</h4>
+        <p>Bread-and-butter utilities. <code>dotenv</code> loads <code>GEMINI_API_KEY</code>, <code>MONGODB_URI</code> from <code>backend/.env</code>; <code>cors</code> is locked to <code>http://localhost:3000</code> so the API only answers the dev frontend.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. COMPARISON -->
+  <section id="compare">
+    <h2 class="rose"><span class="num">9</span>Comparison Tables</h2>
+    <p class="lead">The "why this, not that" questions interviewers love. Each table ends with an explicit verdict.</p>
+
+    <h3>9.1 — Backend framework</h3>
+    <table>
+      <thead><tr><th>Option</th><th>Pros</th><th>Cons</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Express (chosen)</strong></td><td>Tiny surface area · familiar · middleware reads top-to-bottom</td><td>No batteries — schemas, validation, DI all DIY</td><td>✓ Right for 3 endpoints</td></tr>
+        <tr><td>Next.js API routes</td><td>Single repo, single deploy, easier secrets in Vercel</td><td>Bundles AI/PDF deps into the Next runtime; cold-start cost; harder to scale tiers independently</td><td>Rejected to keep concerns separate</td></tr>
+        <tr><td>NestJS</td><td>DI, decorators, structured for big teams</td><td>Heavy ceremony for 3 endpoints; learning curve</td><td>Overkill for this size</td></tr>
+        <tr><td>FastAPI (Python)</td><td>Typed, async, great ML ecosystem</td><td>Adds a Python runtime alongside Node; splits the stack</td><td>Wins only if ML moves in-house</td></tr>
+      </tbody>
+    </table>
+
+    <h3>9.2 — Database</h3>
+    <table>
+      <thead><tr><th>Option</th><th>Fit for this app</th></tr></thead>
+      <tbody>
+        <tr><td><strong>MongoDB (chosen)</strong></td><td>Analyses are nested JSON with variable-length arrays — exactly what documents model well. Zero migration friction as the prompt evolves.</td></tr>
+        <tr><td>PostgreSQL</td><td>Possible with JSONB, but adds migration overhead for a schema that's still moving. Becomes the right choice the moment we add relational concerns (users, sharing, audit logs).</td></tr>
+        <tr><td>SQLite</td><td>Fine for a single-user demo, but doesn't survive serverless or multi-instance deploys.</td></tr>
+        <tr><td>Firestore</td><td>Comparable to Mongo, but pulls us deeper into one cloud vendor for auth/storage too.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>9.3 — PDF extraction</h3>
+    <table>
+      <thead><tr><th>Approach</th><th>Speed</th><th>Works on scans?</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td><strong>pdf-parse (primary)</strong></td><td>Fast (ms)</td><td>No</td><td>Reads embedded text streams. Pure JS.</td></tr>
+        <tr><td><strong>Tesseract OCR (fallback)</strong></td><td>Slow (seconds/page)</td><td>Yes</td><td>Lazy-loaded; triggered only on near-empty parses.</td></tr>
+        <tr><td>Google Vision / AWS Textract</td><td>Fast, accurate</td><td>Yes</td><td>Costs money + sends medical data to a third party. Right call if accuracy matters more than cost.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>9.4 — LLM provider</h3>
+    <table>
+      <thead><tr><th>Provider</th><th>Why considered</th><th>Why Gemini wins here</th></tr></thead>
+      <tbody>
+        <tr><td>OpenAI GPT</td><td>Strong reasoning, widely known, mature SDK</td><td>Gemini Flash gives comparable quality at a lower price point and has a generous free tier for development.</td></tr>
+        <tr><td>Anthropic Claude</td><td>Excellent at structured output, longer context</td><td>A great alternative — the geminiService is small enough to swap behind a one-function interface.</td></tr>
+        <tr><td>Self-hosted (Llama / Mistral)</td><td>Privacy, no per-call cost</td><td>GPU operational overhead not justified for a portfolio app; pushed to "v2".</td></tr>
+      </tbody>
+    </table>
+
+    <h3>9.5 — Styling approach</h3>
+    <table>
+      <thead><tr><th>Approach</th><th>Tradeoff</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Tailwind v4</strong></td><td>Highest velocity for a single-developer project; co-located styles; tiny final CSS via JIT.</td></tr>
+        <tr><td>CSS Modules</td><td>Scoped and familiar, but verbose for one-off components and forces a second file per component.</td></tr>
+        <tr><td>styled-components</td><td>Runtime cost; awkward with React Server Components; bigger bundle.</td></tr>
+        <tr><td>Vanilla CSS</td><td>Possible, but every component would reinvent its own spacing/color tokens.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>9.6 — Where to store the API key</h3>
+    <table>
+      <thead><tr><th>Place</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr><td><strong><code>backend/.env</code> (chosen)</strong></td><td>Never reaches the browser. Loaded by dotenv at boot. Easy to rotate.</td></tr>
+        <tr><td>Next.js public env var</td><td>Catastrophic — would be inlined into every client bundle.</td></tr>
+        <tr><td>Hardcoded in source</td><td>Catastrophic + leaks into git history.</td></tr>
+        <tr><td>Secrets manager (AWS/GCP)</td><td>Best for production. Not justified for local dev, but the swap point is well-defined.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 10. DECISIONS -->
+  <section id="tradeoffs">
+    <h2 class="amber"><span class="num">10</span>Design Decisions Worth Defending</h2>
+    <p class="lead">Six choices that aren't obvious from reading the code — but were deliberate. If you can articulate the why on each one, you'll handle most architectural follow-ups.</p>
+
+    <div class="grid-2 stack">
+      <div class="card">
+        <h4>1 · Two-process split (Next + Express)</h4>
+        <p>Lets the AI/PDF pipeline scale on its own runtime without dragging SSR with it, and prevents the Gemini key from ever sitting in a Next bundle. Costs one extra deploy target, which is acceptable.</p>
+      </div>
+      <div class="card">
+        <h4>2 · Strict JSON output from the LLM</h4>
+        <p>Predictable shape means the React layer can render confidently. The cost is prompt brittleness — mitigated by defaults on every field and a code-fence-stripping regex before <code>JSON.parse</code>.</p>
+      </div>
+      <div class="card">
+        <h4>3 · OCR is opt-in (fallback only)</h4>
+        <p>Most users upload digital PDFs. Loading the tens-of-megabyte Tesseract model eagerly would punish the common path for a rare case. The 50-character threshold is the cheapest possible classifier.</p>
+      </div>
+      <div class="card">
+        <h4>4 · Optimistic delete</h4>
+        <p>The list update happens before the API responds; captured state restores the previous view if the request fails. Feels instant; correctness preserved.</p>
+      </div>
+      <div class="card">
+        <h4>5 · Memory storage for uploads</h4>
+        <p>Files never hit disk via Multer's <code>memoryStorage()</code>. No cleanup job, no leftover PHI, smaller blast radius if the host is ever compromised.</p>
+      </div>
+      <div class="card">
+        <h4>6 · No ODM (Mongoose)</h4>
+        <p>40-line <code>models/report.js</code> is easier to reason about than Mongoose schemas + virtuals + middleware for a single collection. Adding Mongoose later if relationships emerge is straightforward; removing it would not be.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11. INTERVIEW -->
+  <section id="interview">
+    <h2 class="violet"><span class="num">11</span>Interview Question Bank</h2>
+    <p class="lead">Anticipate these. Each answer is one paragraph you can speak from memory, grounded in code that actually exists in this repo.</p>
+
+    <h3>Architecture & system design</h3>
+
+    <div class="qa">
+      <div class="q">Walk me through what happens from clicking "Analyze Report" to seeing the result.</div>
+      <div class="a"><span class="a-body">The browser builds a <code>FormData</code> with the file, optional pasted text, and age, then POSTs to <code>/api/analyze-report</code>. Multer parses the multipart body into <code>req.file.buffer</code>. If it's a PDF, <code>pdfService</code> runs <code>pdf-parse</code>; if the parsed text is shorter than 50 non-whitespace characters, it falls back to Tesseract OCR via dynamic-import. The text is templated into the Gemini prompt, the model returns JSON, we strip any stray code fences, parse it, store the result in MongoDB with a server-generated <code>createdAt</code>, and respond 201 with the serialized document. The client sets <code>selectedReport</code> and prepends to the list — <code>ResultCard</code> renders.</span></div>
+    </div>
+
+    <div class="qa">
+      <div class="q">Why a separate Express server instead of Next.js API routes?</div>
+      <div class="a"><span class="a-body">Three reasons. (1) The Gemini key must stay out of the Next bundle even by accident. (2) <code>pdf-parse</code> + Tesseract are Node-only and heavy; coupling them to the Next runtime hurts cold starts and bundle analysis. (3) Independent scaling — if AI traffic spikes, I scale the API tier alone. The tradeoff is two deploy targets, acceptable for a project this size.</span></div>
+    </div>
+
+    <div class="qa">
+      <div class="q">How would this scale to 10× traffic?</div>
+      <div class="a"><span class="a-body">First bottleneck is the Gemini call — IO-bound, 3–8 seconds. I'd add a queue (BullMQ on Redis) and process analyses asynchronously, returning a job ID and using SSE or polling to deliver the result. Tesseract OCR is CPU-heavy; I'd move it to a dedicated worker pool so it doesn't block the API event loop. Mongo scales horizontally via Atlas. The Next frontend is stateless and trivially replicable behind a CDN.</span></div>
+    </div>
+
+    <div class="qa">
+      <div class="q">How do you handle the case where Gemini returns malformed JSON?</div>
+      <div class="a"><span class="a-body">Two guards in <code>geminiService.js</code>. The prompt explicitly forbids markdown/code fences; the parser strips <code>```json</code>/<code>```</code> wrappers with a regex before <code>JSON.parse</code>. If parse still throws, the route's <code>try/catch</code> returns 500 with a clear message. Per-field defaults prevent partial output from crashing the renderer. For production I'd add a single retry with a "your previous response was invalid JSON — return only JSON" follow-up prompt.</span></div>
+    </div>
+
+    <h3>Frontend</h3>
+
+    <div class="qa">
+      <div class="q">Why is <code>page.tsx</code> marked <code>"use client"</code>?</div>
+      <div class="a"><span class="a-body">The Dashboard manages local state, refs, file uploads, and event handlers — all client-only APIs. There's no benefit to server-rendering it since the meaningful data (reports) comes from a separate API. A future improvement is to keep <code>page.tsx</code> as a Server Component that fetches the initial report list and hand the interactive shell to a child client component.</span></div>
+    </div>
+
+    <div class="qa">
+      <div class="q">Walk me through the optimistic delete.</div>
+      <div class="a"><span class="a-body">I snapshot <code>reports</code> and <code>selectedReport</code> into <code>prevReports</code> / <code>prevSelected</code>, filter the deleted report out of state, and only then await the DELETE. On rejection I restore both snapshots and surface the error. This gives instant feedback while preserving correctness — important here because users may delete the same report they're viewing.</span></div>
+    </div>
+
+    <div class="qa">
+      <div class="q">How does TypeScript help across the boundary?</div>
+      <div class="a"><span class="a-body">The backend isn't TS, but the response shape is mirrored in <code>lib/types.ts</code> as <code>Report</code> and <code>KeyFinding</code> with union types for the enums. Every fetch wrapper in <code>lib/api.ts</code> is typed against those, so a missed field becomes a compile error in any consumer. In a stricter setup I'd derive both sides from a Zod schema or generate types from an OpenAPI spec.</span></div>
+    </div>
+
+    <div class="qa">
+      <div class="q">Why not use a state-management library like Redux?</div>
+      <div class="a"><span class="a-body">The state is local to one component, doesn't need persistence across routes, and the derived values (like the filtered list after a delete) are trivial. Adding Redux would mean adding three concepts — store, slice, actions — to replace <code>useState</code> calls that already read clearly. The right time to introduce it would be when state needs to be shared across deeply nested components, which isn't true today.</span></div>
+    </div>
+
+    <h3>Backend & data</h3>
+
+    <div class="qa">
+      <div class="q">Why MongoDB over Postgres?</div>
+      <div class="a"><span class="a-body">The data is naturally a document: each analysis has nested arrays (<code>summary</code>, <code>nextSteps</code>) and a nested object array (<code>keyFindings</code>). The shape evolves as the prompt evolves — Mongo handles that without migrations. I don't need joins or strong relational invariants yet. The moment I add user accounts or analytics that change, Postgres becomes a better fit.</span></div>
+    </div>
+
+    <div class="qa">
+      <div class="q">Where is sensitive data exposed?</div>
+      <div class="a"><span class="a-body">Report text is sent to Gemini and stored in MongoDB. For a real medical product this would require BAA-covered infra and explicit consent. In this project the README is explicit that it's a learning tool, not a HIPAA-compliant app. The API key lives only in <code>backend/.env</code> and never reaches the browser; uploads use memory storage so files never persist to disk.</span></div>
+    </div>
+
+    <div class="qa">
+      <div class="q">How is the MongoDB connection managed?</div>
+      <div class="a"><span class="a-body"><code>createApp()</code> connects once at startup, then a tiny middleware attaches the <code>db</code> handle to every request: <code>app.use((req, _res, next) =&gt; { req.db = db; next(); })</code>. The driver maintains a connection pool internally, so this avoids reconnecting per request and keeps route code free of connection plumbing.</span></div>
+    </div>
+
+    <div class="qa">
+      <div class="q">Why no schema validation on Mongo writes?</div>
+      <div class="a"><span class="a-body">Honest answer: it's a gap. Today the model layer trusts that <code>analyzeReport</code> returns the shape it promises. Real fix is a Zod schema applied in <code>geminiService.js</code> after <code>JSON.parse</code> — invalid AI output would 500 with a clear error rather than getting written to Mongo. Cheap to add and high leverage.</span></div>
+    </div>
+
+    <h3>AI / prompts</h3>
+
+    <div class="qa">
+      <div class="q">How did you design the prompt?</div>
+      <div class="a"><span class="a-body">Started with a role ("AI medical assistant"), gave the model both inputs (raw text + optional age), then listed six numbered output sections with concrete constraints — 5–8 bullets, status enum, paragraph for meaning, etc. Finally I gave it an exact JSON skeleton to emit and demanded no markdown. Treating the prompt as a contract, not a request, is what makes the React side simple.</span></div>
+    </div>
+
+    <div class="qa">
+      <div class="q">How do you prevent hallucinated lab values?</div>
+      <div class="a"><span class="a-body">Today: the prompt instructs the model to label findings from the report only, and the renderer surfaces the raw value alongside the AI's interpretation so a reviewer can spot drift. Tomorrow: post-process by extracting numeric values from the original text with a regex/NER step and assert each <code>key_findings[].value</code> appears in the source — flagging mismatches before they hit the UI.</span></div>
+    </div>
+
+    <div class="qa">
+      <div class="q">How would you make AI output reproducible?</div>
+      <div class="a"><span class="a-body">Set <code>temperature: 0</code> and pin a specific model version, log the exact prompt and response per analysis, and store the model id alongside the document. Two runs over the same input then produce the same JSON, and historical analyses are explainable. Worth doing before any clinical use.</span></div>
+    </div>
+
+    <h3>OCR & PDF</h3>
+
+    <div class="qa">
+      <div class="q">Why two extraction paths?</div>
+      <div class="a"><span class="a-body">Lab reports come in two shapes: born-digital PDFs (most labs email these) and scanned printouts (typical of older clinics or paper records). pdf-parse handles the first in milliseconds; Tesseract handles the second in seconds-per-page. Branching on parsed-text length keeps the common case fast without rejecting the scanned case.</span></div>
+    </div>
+
+    <div class="qa">
+      <div class="q">Why <code>scale: 2</code> when rasterizing for OCR?</div>
+      <div class="a"><span class="a-body">Tesseract's accuracy is sensitive to DPI. Roughly doubling the default render scale gives meaningfully better results on small lab-report fonts without exploding memory. Picked it empirically; 3× helped a touch more on one sample but tripled memory.</span></div>
+    </div>
+
+    <div class="qa">
+      <div class="q">Why is <code>pdf-to-img</code> a dynamic import?</div>
+      <div class="a"><span class="a-body">It's ESM-only. The backend is a CommonJS module (<code>require</code>-based), and statically importing an ESM module from CommonJS throws. <code>await import("pdf-to-img")</code> lets us cross that boundary at runtime. It also means digital-PDF paths never pay the import cost.</span></div>
+    </div>
+
+    <h3>Testing & ops</h3>
+
+    <div class="qa">
+      <div class="q">If you had a week, what would you test first?</div>
+      <div class="a"><span class="a-body">(1) Contract test on <code>geminiService</code> with a mocked SDK — assert it normalizes missing fields, strips code fences, and never throws on partial JSON. (2) Route tests for all four endpoints with a real Mongo container via Testcontainers. (3) A small set of golden PDFs (digital + scanned) so the extraction layer doesn't silently regress. Testing the prompt itself is harder — I'd capture a few input/output pairs and snapshot-test the structure, not the prose.</span></div>
+    </div>
+
+    <div class="qa">
+      <div class="q">How would you deploy this?</div>
+      <div class="a"><span class="a-body">Frontend on Vercel (zero-config for Next). Backend in a small container on Fly.io or Render. MongoDB on Atlas. Secrets via the platform's env vars. CI runs typecheck + lint + tests; preview deploys on every PR. CORS would tighten to the production frontend origin.</span></div>
+    </div>
+
+    <h3>Trick questions</h3>
+
+    <div class="qa">
+      <div class="q">A user uploads a 200MB scanned PDF. What happens?</div>
+      <div class="a"><span class="a-body">Today: Multer accepts it (no size limit configured) → pdf-parse returns minimal text → Tesseract loops over every page, blowing both response time and memory. Fix: configure Multer with <code>limits: { fileSize: 10 * 1024 * 1024 }</code>, cap OCR at N pages, and surface "this report is too long, please split it" as a 413 with a clear UX. The DOS surface here is real — this would be the first hardening item.</span></div>
+    </div>
+
+    <div class="qa">
+      <div class="q">What's the worst bug a reviewer could find?</div>
+      <div class="a"><span class="a-body">The DELETE <code>/api/reports/:id</code> route swallows any thrown error and returns 404 — including legit 500-class errors like a dropped DB connection. That's misleading and worth tightening: catch <code>BSONError</code>/invalid-ObjectId specifically, let everything else propagate to a 500 handler. Same pattern is repeated in the GET-by-id route.</span></div>
+    </div>
+  </section>
+
+  <!-- 12. IMPROVE -->
+  <section id="improve">
+    <h2 class="green"><span class="num">12</span>What I'd Improve Next</h2>
+    <p class="lead">Honest backlog — the kind of thing interviewers ask for to see if you can self-critique.</p>
+
+    <ol>
+      <li><strong>Auth + per-user reports.</strong> Currently anyone hitting the API sees every report. Add NextAuth (or Clerk) and a <code>userId</code> field on <code>reports</code>; gate every route by ownership.</li>
+      <li><strong>Rate limiting on <code>/analyze-report</code>.</strong> Gemini calls cost money. <code>express-rate-limit</code> by IP first, then by authenticated user once auth lands.</li>
+      <li><strong>Background jobs.</strong> Move analysis to a worker (BullMQ + Redis), so the HTTP request returns immediately with a job ID and the client polls or subscribes via SSE.</li>
+      <li><strong>Streaming responses.</strong> Use the Gemini streaming API and Server-Sent Events so the summary appears token-by-token instead of after a 5–8s wait.</li>
+      <li><strong>Validation.</strong> Wrap incoming form data and Gemini output in Zod schemas. Today the AI parser uses ad-hoc defaults; Zod would surface drift loudly.</li>
+      <li><strong>Observability.</strong> Structured logs (pino), per-request correlation IDs, and Gemini latency/error metrics on a basic Grafana board.</li>
+      <li><strong>Tests.</strong> Vitest + testing-library for the React tree, Jest + Supertest for the API, contract tests against a mocked Gemini, golden-PDF tests for extraction.</li>
+      <li><strong>Accessibility audit.</strong> Color isn't the only signal on StatusBadge / RiskBanner — add icons and ARIA labels. Tab order through the Upload form is fine; the sidebar buttons need <code>aria-current</code>.</li>
+      <li><strong>Multi-language reports.</strong> Detect language and prompt accordingly; Tesseract supports many languages via additional <code>.traineddata</code> files (Hindi, Spanish, etc).</li>
+      <li><strong>Share links.</strong> A server-rendered, read-only view of a single report at <code>/r/[id]</code> with no JS required. Natural fit for Next.js Server Components, and the first thing that justifies keeping the App Router around.</li>
+      <li><strong>Multer file-size limits.</strong> Set <code>limits.fileSize</code> and surface a clean 413 with a usable error message, instead of letting the OCR path quietly chew through a giant scan.</li>
+      <li><strong>Refactor the error handling in <code>routes/reports.js</code>.</strong> Replace the blanket <code>catch</code> → 404 pattern with specific error types so legit 500s aren't masked.</li>
+    </ol>
+  </section>
+
+  <footer>
+    AI Medical Report Simplifier · Everything Doc · prepared for interview readiness
+  </footer>
+
+</div>
+</body>
+</html>

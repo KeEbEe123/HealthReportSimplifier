@@ -2,8 +2,16 @@
 
 import { useState } from "react";
 
-const navItems = [
+type NavKey = "dashboard" | "reports" | "upload" | "settings";
+
+interface SidebarProps {
+  onNavigate?: (key: NavKey) => void;
+  active?: NavKey;
+}
+
+const navItems: { key: NavKey; label: string; icon: React.ReactNode }[] = [
   {
+    key: "dashboard",
     label: "Dashboard",
     icon: (
       <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -12,6 +20,7 @@ const navItems = [
     ),
   },
   {
+    key: "reports",
     label: "Reports",
     icon: (
       <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -20,6 +29,7 @@ const navItems = [
     ),
   },
   {
+    key: "upload",
     label: "Upload",
     icon: (
       <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -28,6 +38,7 @@ const navItems = [
     ),
   },
   {
+    key: "settings",
     label: "Settings",
     icon: (
       <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -38,30 +49,41 @@ const navItems = [
   },
 ];
 
-export default function Sidebar() {
-  const [active, setActive] = useState(0);
+export default function Sidebar({ onNavigate, active: controlledActive }: SidebarProps) {
+  const [internalActive, setInternalActive] = useState<NavKey>("dashboard");
+  const active = controlledActive ?? internalActive;
+
+  function handleClick(key: NavKey) {
+    setInternalActive(key);
+    onNavigate?.(key);
+  }
 
   return (
     <aside className="col-span-1 bg-white rounded-2xl shadow-md flex flex-col items-center py-6 gap-2 h-full">
       {/* Logo */}
-      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center mb-6">
+      <button
+        onClick={() => handleClick("dashboard")}
+        className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center mb-6"
+        title="Home"
+      >
         <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
         </svg>
-      </div>
+      </button>
 
       {/* Nav items */}
       <nav className="flex flex-col gap-2 flex-1">
-        {navItems.map((item, i) => (
+        {navItems.map((item) => (
           <button
-            key={item.label}
-            onClick={() => setActive(i)}
+            key={item.key}
+            onClick={() => handleClick(item.key)}
             className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-200 ${
-              active === i
+              active === item.key
                 ? "bg-blue-50 text-blue-600 shadow-sm"
                 : "text-gray-400 hover:text-gray-600 hover:bg-gray-50"
             }`}
             title={item.label}
+            aria-label={item.label}
           >
             {item.icon}
           </button>
@@ -75,3 +97,5 @@ export default function Sidebar() {
     </aside>
   );
 }
+
+export type { NavKey };
